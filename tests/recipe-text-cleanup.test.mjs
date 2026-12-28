@@ -56,3 +56,19 @@ test('recognizes an unfamiliar title before measured ingredients', () => {
   const body = 'Sunday Special\n1 cup milk\n2 cups flour\nMix gently';
   assert.equal(cleanRecipeText(header + body).text, body);
 });
+
+test('removes an interleaved logo and recovers a detached cup abbreviation', () => {
+  for (const newline of ['\n', '\r\n']) {
+    const raw = 'Mac N Cheese\n16 oz. Elbows\nSTATE FARM\nINSURANCE\n2021\n½ e Margarine\nC\n1/2 c Flour\n1 tsp Salt\n4 cups\n# 1/2 cups\nMilk'.replaceAll('\n', newline);
+    const result = cleanRecipeText(raw);
+    assert.equal(result.text, raw.replace('STATE FARM'+newline+'INSURANCE'+newline,'').replace('½ e Margarine'+newline+'C','½ c Margarine'));
+    assert.equal(result.original,raw);
+    assert.equal(result.removedLogo,true);
+    assert.deepEqual(result.corrections,['½ e Margarine → ½ c Margarine']);
+    assert.equal(cleanRecipeText(result.text).text,result.text);
+  }
+});
+test('preserves sources, ambiguous units and unrelated initials', () => {
+  const text = 'Cake\n2 eggs\nSource: State Farm Insurance\n½ e Margarine\n1/2 c Flour\nC\n½ e unknown\nC';
+  assert.equal(cleanRecipeText(text).text,text);
+});

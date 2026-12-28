@@ -5,6 +5,7 @@ export interface TextCleanup {
   text: string;
   removedHeaderLines: number;
   removedFooterLines: number;
+  removedLogo: boolean;
   corrections: string[];
 }
 
@@ -51,7 +52,19 @@ export function cleanRecipeText(original: string): TextCleanup {
   }
   const body = start || end !== lines.length
     ? lines.slice(start, end).join(original.includes('\r\n') ? '\r\n' : '\n') : original;
-  const text = body.replace(/\b[A-Za-z]+\b/g, (word) => {
+  // OCR can insert a logo mid-list. Require the complete standalone mark.
+  const withoutLogo = lines.slice(start, end).some(line => recipeLine.test(line.trim()))
+    ? body.replace(/^[ \t]*state[ \t]+farm[ \t®™]*(?:\r?\n[ \t]*|[ \t]+)insurance[ \t®™.]*(?:\r?\n|$)/gim, '')
+    : body;
+  // Recover the detached cup abbreviation only with a matching ingredient line.
+  const repaired = withoutLogo.replace(
+    /^([ \t]*(?:½|1\/2)[ \t]+)e([ \t]+(?:margarine|butter|flour|milk|sugar)[ \t]*)\r?\n[ \t]*c[ \t]*(?=\r?$)/gim,
+    (_, amount, ingredient) => {
+      corrections.add((amount + 'e' + ingredient).trim() + ' → ' + (amount + 'c' + ingredient).trim());
+      return amount + 'c' + ingredient;
+    },
+  );
+  const text = repaired.replace(/\b[A-Za-z]+\b/g, (word) => {
     const key = word.toLowerCase();
     const replacement = Object.hasOwn(spelling, key) ? spelling[key] : undefined;
     if (!replacement) return word;
@@ -60,5 +73,5 @@ export function cleanRecipeText(original: string): TextCleanup {
     corrections.add(`${word} → ${corrected}`);
     return corrected;
   });
-  return { original, text, removedHeaderLines: start, removedFooterLines: lines.length - end, corrections: [...corrections] };
+  return { original, text, removedLogo: body !== withoutLogo, removedHeaderLines: start, removedFooterLines: lines.length - end, corrections: [...corrections] };
 }
