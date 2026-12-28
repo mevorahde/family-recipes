@@ -52,18 +52,35 @@ export function cleanRecipeText(original: string): TextCleanup {
   }
   const body = start || end !== lines.length
     ? lines.slice(start, end).join(original.includes('\r\n') ? '\r\n' : '\n') : original;
-  // OCR can insert a logo mid-list. Require the complete standalone mark.
-  const withoutLogo = lines.slice(start, end).some(line => recipeLine.test(line.trim()))
-    ? body.replace(/^[ \t]*state[ \t]+farm[ \t®™]*(?:\r?\n[ \t]*|[ \t]+)insurance[ \t®™.]*(?:\r?\n|$)/gim, '')
-    : body;
-  // Recover the detached cup abbreviation only with a matching ingredient line.
-  const repaired = withoutLogo.replace(
-    /^([ \t]*(?:½|1\/2)[ \t]+)e([ \t]+(?:margarine|butter|flour|milk|sugar)[ \t]*)\r?\n[ \t]*c[ \t]*(?=\r?$)/gim,
-    (_, amount, ingredient) => {
-      corrections.add((amount + 'e' + ingredient).trim() + ' → ' + (amount + 'c' + ingredient).trim());
-      return amount + 'c' + ingredient;
-    },
-  );
+  // Compare normalized OCR lines, keeping unrelated whitespace and notes intact.
+  const rows = body.split(/\r?\n/);
+  const normalized = rows.map(row => row.replace(/[\u200b-\u200d\ufeff]/g, '').trim().replace(/\s+/g, ' '));
+  const visible = normalized.flatMap((line, index) => line ? [index] : []);
+  const removed = new Set<number>();
+  const hasRecipe = normalized.some(line => recipeLine.test(line));
+  let removedLogo = false;
+  for (let pos = 0; pos < visible.length; pos++) {
+    const index = visible[pos];
+    const line = normalized[index];
+    const next = visible[pos + 1];
+    if (hasRecipe && /^state\b/i.test(line)) {
+      for (let count = 1; count <= 3 && pos + count <= visible.length; count++) {
+        const mark = visible.slice(pos, pos + count).map(i => normalized[i]).join(' ');
+        if (!/^state farm[®™ ]+insurance[®™. ]*$/i.test(mark)) continue;
+        for (let i = index; i <= visible[pos + count - 1]; i++) removed.add(i);
+        removedLogo = true;
+        break;
+      }
+    }
+    // Require a detached C before changing an ambiguous handwritten unit.
+    if (!/^c\.?$/i.test(normalized[next] ?? '')) continue;
+    if (!/^(?:½|1\s*[/⁄]\s*2) e\.? (?:margarine|butter|flour|milk|sugar)$/i.test(line)) continue;
+    const fixed = line.replace(/ e\.? /i, ' c ');
+    corrections.add(line + ' → ' + fixed);
+    rows[index] = fixed;
+    for (let i = index + 1; i <= next; i++) removed.add(i);
+  }
+  const repaired = removed.size ? rows.filter((_, i) => !removed.has(i)).join(body.includes('\r\n') ? '\r\n' : '\n') : body;
   const text = repaired.replace(/\b[A-Za-z]+\b/g, (word) => {
     const key = word.toLowerCase();
     const replacement = Object.hasOwn(spelling, key) ? spelling[key] : undefined;
@@ -73,5 +90,5 @@ export function cleanRecipeText(original: string): TextCleanup {
     corrections.add(`${word} → ${corrected}`);
     return corrected;
   });
-  return { original, text, removedLogo: body !== withoutLogo, removedHeaderLines: start, removedFooterLines: lines.length - end, corrections: [...corrections] };
+  return { original, text, removedLogo, removedHeaderLines: start, removedFooterLines: lines.length - end, corrections: [...corrections] };
 }

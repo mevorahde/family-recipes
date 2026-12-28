@@ -72,3 +72,12 @@ test('preserves sources, ambiguous units and unrelated initials', () => {
   const text = 'Cake\n2 eggs\nSource: State Farm Insurance\n½ e Margarine\n1/2 c Flour\nC\n½ e unknown\nC';
   assert.equal(cleanRecipeText(text).text,text);
 });
+
+test('handles OCR spacing and wrapped logos without consuming notes', () => {
+  for (const logo of ['STATE FARM\n\nINSURANCE','STATE\nFARM®\nINSURANCE','STATE FARM\u00a0INSURANCE']) {
+    const raw = 'Mac N Cheese\n16 oz. Elbows\n'+logo+'\n2021\n½\u00a0e Margarine\n\nC\n1/2 c Flour\nFamily  note';
+    const result = cleanRecipeText(raw);
+    assert.equal(result.text,'Mac N Cheese\n16 oz. Elbows\n2021\n½ c Margarine\n1/2 c Flour\nFamily  note');
+    assert.equal(result.original, raw);
+  }
+});
