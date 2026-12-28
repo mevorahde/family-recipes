@@ -74,8 +74,8 @@ export function cleanRecipeText(original: string): TextCleanup {
     }
     // Require a detached C before changing an ambiguous handwritten unit.
     if (!/^c\.?$/i.test(normalized[next] ?? '')) continue;
-    if (!/^(?:½|1\s*[/⁄]\s*2) e\.? (?:margarine|butter|flour|milk|sugar)$/i.test(line)) continue;
-    const fixed = line.replace(/ e\.? /i, ' c ');
+    if (!/^(?:½|1\s*[/⁄]\s*2) ?e\.? (?:margarine|butter|flour|milk|sugar)$/i.test(line)) continue;
+    const fixed = line.replace(/ ?e\.? /i, ' c ');
     corrections.add(line + ' → ' + fixed);
     rows[index] = fixed;
     for (let i = index + 1; i <= next; i++) removed.add(i);

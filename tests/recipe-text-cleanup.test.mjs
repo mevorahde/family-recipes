@@ -81,3 +81,16 @@ test('handles OCR spacing and wrapped logos without consuming notes', () => {
     assert.equal(result.original, raw);
   }
 });
+
+import { photoList } from '../src/lib/photo-list.ts';
+test('desktop photo review formats ingredients, keeps the year and separates directions', () => {
+  const raw = 'Mac N Cheese\n16 oz. Elbows\n½e Margarine\nC\n1/2 c Flour\n1 tsp Salt\n4 cups\n4 1/2 cups\nMilk\n2021\nShredded Cheese\nMelt butter';
+  const result = photoList(cleanRecipeText(raw).text);
+  assert.equal(result.paired,true);
+  assert.equal(result.text,'Mac N Cheese\n\n- 16 oz. Elbows\n- ½ c Margarine\n- 1/2 c Flour\n- 1 tsp Salt\n- 4 cups Milk\n- 4 1/2 cups Shredded Cheese\n\n2021\nMelt butter');
+  assert.equal(photoList(result.text).text,result.text);
+});
+test('leaves uncertain amounts, missing units and instructions alone', () => {
+  const raw = '½e Margarine\n4 cups\n# 1/2 cups\nMilk\nShredded Cheese\n1. Stir gently';
+  assert.equal(photoList(cleanRecipeText(raw).text).text,raw);
+});

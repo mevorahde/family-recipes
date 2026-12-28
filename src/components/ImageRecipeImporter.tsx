@@ -1,3 +1,4 @@
+import { photoList } from '../lib/photo-list';
 import { useState } from 'react';
 import { prepareRecipeImage, selectedPhoto } from '../lib/image-import';
 import { transcribeRecipeImage } from '../lib/family-features';
@@ -14,6 +15,7 @@ export default function ImageRecipeImporter({ disabled, onUseText, onBusyChange,
   const [image, setImage] = useState<{ preview: string; imageBase64: string } | null>(null);
   const [top, setTop] = useState(0);
   const [bottom, setBottom] = useState(0);
+  const [paired, setPaired] = useState(false);
   const [text, setText] = useState('');
   const [hasResult, setHasResult] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,7 +36,8 @@ export default function ImageRecipeImporter({ disabled, onUseText, onBusyChange,
     working(true); setError(''); setStage('Reading your photo… this can take a moment.');
     try {
       const cleaned = cleanRecipeText(await transcribe(await selectedPhoto(image, top, bottom)));
-      setCleanup(cleaned); setText(cleaned.text); setHasResult(true); setStage('Text ready. Check it against the photo before adding it.');
+      const list = photoList(cleaned.text);
+      setPaired(list.paired); setCleanup({ ...cleaned, text: list.text }); setText(list.text); setHasResult(true); setStage('Text ready. Check it against the photo before adding it.');
     }
     catch (caught) { setStage(''); setError(caught instanceof Error ? caught.message : 'Couldn’t read this photo. Please try again.'); }
     finally { working(false); }
@@ -73,6 +76,8 @@ export default function ImageRecipeImporter({ disabled, onUseText, onBusyChange,
         <h3>Check the recipe text</h3>
         <p>Handwriting can be misread. Double-check ingredient amounts, fractions, temperatures, and cooking times. Nothing is saved yet.</p>
         <TextCleanupSummary cleanup={cleanup} />
+        {paired && <p role="status"><strong>Check the amounts.</strong> Two amounts and ingredient names were separated in the photo text. We paired them in order. Check both against the photo.</p>}
+        <p>Lines starting with a dash appear as bullets in the saved recipe.</p>
         <label>Text from the photo<textarea rows={12} spellCheck lang="en" value={text} disabled={busy || disabled} onChange={(event) => setText(event.target.value)} /></label>
         <button type="button" className="recipe-button recipe-button-primary" disabled={busy || disabled || !text.trim()} onClick={() => { onUseText(text.trim()); clear(); }}>Add text to recipe</button>
         <p>This adds to any recipe text you’ve already entered and suggests any missing details. Check the fields below, then save when ready.</p>
