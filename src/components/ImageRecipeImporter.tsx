@@ -80,7 +80,7 @@ export default function ImageRecipeImporter({ disabled, onUseText, onBusyChange,
         <p>Lines starting with a dash appear as bullets in the saved recipe.</p>
         <label>Text from the photo<textarea rows={12} spellCheck lang="en" value={text} disabled={busy || disabled} onChange={(event) => setText(event.target.value)} /></label>
         <button type="button" className="recipe-button recipe-button-primary" disabled={busy || disabled || !text.trim()} onClick={() => { onUseText(text.trim()); clear(); }}>Add text to recipe</button>
-        <p>This adds to any recipe text you’ve already entered and suggests any missing details. Check the fields below, then save when ready.</p>
+        <p>This adds to your recipe and fills empty details. Check suggested tags and any estimated servings or times before saving.</p>
       </div>}
     </>}
   </section>;

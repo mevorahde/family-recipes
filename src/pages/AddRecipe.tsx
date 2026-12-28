@@ -1,3 +1,4 @@
+import { photoDetails } from '../lib/photo-details';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUnsavedChanges } from '../context/navigation-context';
@@ -42,8 +43,8 @@ export default function AddRecipe({ transcribePhoto }: { transcribePhoto?: (base
     setContent(recipe.content);
   }
 
-  function fillDetails(text: string) {
-    const suggestions = emptyDetailSuggestions({ title, category, tags, servings, prepTime, cookTime, source }, text);
+  function fillDetails(text: string, fromPhoto = false) {
+    const suggestions = (fromPhoto ? photoDetails : emptyDetailSuggestions)({ title, category, tags, servings, prepTime, cookTime, source }, text);
     const setters = { title: setTitle, category: setCategory, tags: setTags, servings: setServings, prepTime: setPrepTime, cookTime: setCookTime, source: setSource };
     const fields = Object.keys(suggestions) as (keyof RecipeDetails)[];
     for (const field of fields) setters[field](suggestions[field]!);
@@ -56,7 +57,7 @@ export default function AddRecipe({ transcribePhoto }: { transcribePhoto?: (base
     setTextCleanup(null);
     const combined = content.trim() ? `${content}\n\n${text}` : text;
     setContent(combined);
-    fillDetails(combined);
+    fillDetails(combined, true);
   }
 
   async function handleFileImport(file: File | undefined) {
@@ -151,7 +152,7 @@ export default function AddRecipe({ transcribePhoto }: { transcribePhoto?: (base
         </fieldset>
         <section className="import-section" aria-labelledby="suggest-details-heading">
           <h2 id="suggest-details-heading">A little help with the details</h2>
-          <p>Use the recipe text to suggest a title, category, and tags. Servings, times, and source are filled only when clearly stated. Existing fields are never replaced.</p>
+          <p>Use the recipe text to suggest a title, category, and tags. Photo imports can estimate servings and times. Values marked “about” are estimates. Check them before saving. Existing fields are never replaced.</p>
           <button type="button" onClick={() => fillDetails(content)} disabled={!content.trim()}>Fill empty details from text</button>
           <p>Suggestions are made on this device. Check or change them before saving; categories and tags are suggestions, not dietary advice.</p>
           <p role="status">{detailsMessage}</p>
