@@ -4,6 +4,7 @@ export interface TextCleanup {
   original: string;
   text: string;
   removedHeaderLines: number;
+  removedFooterLines: number;
   corrections: string[];
 }
 
@@ -18,8 +19,8 @@ const spelling: Record<string, string> = {
   peices: 'pieces', seperate: 'separate', seperately: 'separately',
   stiring: 'stirring', untill: 'until', minites: 'minutes',
 };
-const commercial = /\b(?:insurance|agent|telephone|phone|fax)\b|www\.|https?:\/\/|\b\d{3}[- .]\d{3}[- .]\d{4}\b/i;
-const recipeLine = /^(?:#{1,6}\s*)?(?:ingredients?|instructions?|directions?|notes?|source|recipe (?:from|by)|serves|servings|prep|cook)\b|^(?:add|mix|stir|heat|bake|combine|pour|fold|simmer)\b|^\s*[-*•]?\s*(?:\d+[\d/ .¼½¾⅓⅔]*|[¼½¾⅓⅔])\s*(?:cups?|tbsp|tbl\.?|tsp|tablespoons?|teaspoons?|oz|ounces?|grams?|eggs?|lbs?|pounds?)\b/i;
+const commercial = /\b(?:contents under pressure|read back panel|only in theatres|state farm|insurance|agent|telephone|phone|fax)\b|www\.|https?:\/\/|\b\d{3}[- .]\d{3}[- .]\d{4}\b/i;
+const recipeLine = /^(?:#{1,6}\s*)?(?:ingredients?|instructions?|directions?|notes?|source|recipe (?:from|by)|serves|servings|prep|cook)\b|^(?:add|mix|stir|heat|bake|combine|pour|fold|simmer)\b|^\s*[-*•]?\s*(?:\d+[\d/ .¼½¾⅓⅔]*|[¼½¾⅓⅔])\s*(?:c|cups?|tbsp|tbl\.?|tsp|tablespoons?|teaspoons?|oz|ounces?|grams?|eggs?|lbs?|pounds?)\b/i;
 
 export function cleanRecipeText(original: string): TextCleanup {
   const lines = original.split(/\r?\n/);
@@ -30,14 +31,26 @@ export function cleanRecipeText(original: string): TextCleanup {
     const candidate = lines[index].trim();
     if (candidate.length > 120 || recipeLine.test(candidate) || commercial.test(candidate)) continue;
     const detail = suggestRecipeDetails(candidate);
-    if (!detail.title || !detail.category) continue;
+    // A measured ingredient list can identify a recipe even for an unfamiliar title.
+    const following = lines.slice(index + 1, index + 6).map(line => line.trim()).filter(Boolean);
+    const ingredients = following.filter(line => recipeLine.test(line) && /^[0-9¼½¾⅓⅔]/.test(line));
+    if (!detail.title || (!detail.category && (ingredients.length < 2 || following.some(line => commercial.test(line))))) continue;
     const prefix = lines.slice(0, index);
-    if (prefix.filter((line) => commercial.test(line)).length >= 2 && !prefix.some((line) => recipeLine.test(line))) start = index;
-    break;
+    if (prefix.filter((line) => commercial.test(line)).length >= 2 && !prefix.some((line) => recipeLine.test(line))) {
+      start = index;
+      break;
+    }
   }
   const corrections = new Set<string>();
-  // Preserve original whitespace and line endings unless removing a header.
-  const body = start ? lines.slice(start).join(original.includes('\r\n') ? '\r\n' : '\n') : original;
+  let end = lines.length;
+  // Only strip a standalone printed slogan at the very end of a recipe.
+  const tail = lines.slice(-5).join('\n');
+  const footer = tail.match(/(?:^|\n)[ \t]*like a good neighbou?r,?\s+state farm is there[.®™\s]*$/i);
+  if (footer && lines.slice(start, -1).some(line => recipeLine.test(line.trim()))) {
+    end -= footer[0].trimStart().split('\n').length;
+  }
+  const body = start || end !== lines.length
+    ? lines.slice(start, end).join(original.includes('\r\n') ? '\r\n' : '\n') : original;
   const text = body.replace(/\b[A-Za-z]+\b/g, (word) => {
     const key = word.toLowerCase();
     const replacement = Object.hasOwn(spelling, key) ? spelling[key] : undefined;
@@ -47,5 +60,5 @@ export function cleanRecipeText(original: string): TextCleanup {
     corrections.add(`${word} → ${corrected}`);
     return corrected;
   });
-  return { original, text, removedHeaderLines: start, corrections: [...corrections] };
+  return { original, text, removedHeaderLines: start, removedFooterLines: lines.length - end, corrections: [...corrections] };
 }

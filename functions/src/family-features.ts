@@ -4,7 +4,10 @@ import { ImageAnnotatorClient } from '@google-cloud/vision';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { purgeRecipe, requireFamily, reserveImageImport, validateImage } from './recipe-actions.js';
 
-function database() { if (!getApps().length) initializeApp(); return getFirestore(); }
+function database() {
+  const app = getApps().find(candidate => candidate.name === '[DEFAULT]') ?? initializeApp();
+  return getFirestore(app);
+}
 
 export const permanentlyDeleteRecipe = onCall({ region: 'us-central1', timeoutSeconds: 120, memory: '256MiB', maxInstances: 2 }, async (request) => {
   return purgeRecipe(database(), request.auth?.uid, request.data?.slug, request.data?.confirmedTitle);

@@ -41,3 +41,18 @@ test('cleanup is idempotent and lists repeated identical corrections once', () =
   assert.equal(second.removedHeaderLines,0);
   assert.deepEqual(second.corrections,[]);
 });
+
+test('filters packaging and stationery around a handwritten recipe', () => {
+  const packaging = 'CRACKER\nAND THE\nFOUR REALMS\nONLY IN THEATRES\n©2018 Disney\nCAUTION: CONTENTS UNDER PRESSURE\nREAD BACK PANEL CAREFULLY\nPRECAUCIÓN:\nCONTENIDO BAJO PRES\nEN LA PARTE POSTERIOR\n';
+  const body = 'Mac N Cheese\n2021\n16 oz. Elbows\n½ c Margarine\n½ c Flour\n4 1/2 cups Shredded Cheese\nAdd cheese and stir to melt.';
+  const original = packaging + header + body + '\nLike a good neighbor, State Farm is there.®\n';
+  const result = cleanRecipeText(original);
+  assert.equal(result.text, body);
+  assert.equal(result.original, original);
+  assert.equal(result.removedFooterLines, 2);
+  assert.equal(cleanRecipeText(body).text, body);
+});
+test('recognizes an unfamiliar title before measured ingredients', () => {
+  const body = 'Sunday Special\n1 cup milk\n2 cups flour\nMix gently';
+  assert.equal(cleanRecipeText(header + body).text, body);
+});

@@ -4,8 +4,9 @@ export default function TextCleanupSummary({ cleanup }: { cleanup: TextCleanup |
   if (!cleanup) return null;
   const changed = cleanup.text !== cleanup.original;
   return <div className="text-cleanup-summary">
-    <p role="status">{changed ? 'Text cleanup applied. Please review the changes before saving.' : 'No common spelling errors or clear letterhead found. Please check the text yourself.'}</p>
-    {cleanup.removedHeaderLines > 0 && <p>Removed {cleanup.removedHeaderLines} leading letterhead lines above the recipe.</p>}
+    <p role="status">{changed ? 'Text cleanup applied. Please review the changes before saving.' : 'No common spelling errors or obvious background text found. Please check the text yourself.'}</p>
+    {cleanup.removedHeaderLines > 0 && <p>Removed {cleanup.removedHeaderLines} lines of background text above the recipe.</p>}
+    {cleanup.removedFooterLines > 0 && <p>Removed a printed slogan below the recipe.</p>}
     {cleanup.corrections.length > 0 && <p>Spelling corrections: {cleanup.corrections.join('; ')}.</p>}
     <p>Only common spelling errors are corrected. Ingredient amounts, units, and cooking times are not guessed.</p>
     {changed && <details>

@@ -13,7 +13,7 @@ const dishes: [RegExp, string][] = [
   [/\bsalad\b/i, 'Salads'],
   [/\b(bread|rolls?|biscuits?|muffins?)\b/i, 'Baking'],
   [/\b(rice|potatoes?|vegetables?|coleslaw)\b/i, 'Side Dishes'],
-  [/\b(pasta|lasagna|spaghetti|chicken|beef|pork|fish|salmon|casserole|tacos?|pizza)\b/i, 'Main Dishes'],
+  [/\b(mac(?:aroni)?\s+(?:and|&|['’]?n['’]?)\s+cheese|pasta|lasagna|spaghetti|chicken|beef|pork|fish|salmon|casserole|tacos?|pizza)\b/i, 'Main Dishes'],
 ];
 const fieldLine = /^(?:title|recipe name|category|tags|servings|serves|yield|makes|prep(?:aration)?(?: time)?|cook(?:ing)?(?: time)?|bake time|source|recipe (?:from|by))\s*[:–—-]/i;
 const sectionLine = /^(?:ingredients?|instructions?|directions?|method|notes?|recipe)\s*:?[\s]*$/i;
