@@ -1,6 +1,6 @@
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import * as cheerio from 'cheerio';
+import { structuredData } from './structured-data.js';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 export { permanentlyDeleteRecipe, importRecipeImage } from './family-features.js';
 
@@ -122,17 +122,11 @@ export const importRecipeUrl = onCall({ region: 'us-central1', timeoutSeconds: 1
     }
     if (!response.ok) throw new HttpsError('not-found', 'The recipe page could not be loaded.');
 
-    const $ = cheerio.load(await response.text());
-    const recipe = $('script[type="application/ld+json"]')
-      .map((_, element) => {
-        try {
-          return findRecipe(JSON.parse($(element).text()));
-        } catch {
-          return undefined;
-        }
-      })
-      .get()
-      .find((item): item is RecipeData => Boolean(item));
+    let recipe: RecipeData | undefined;
+    for (const data of structuredData(await response.text())) {
+      recipe = findRecipe(data);
+      if (recipe) break;
+    }
     if (!recipe) throw new HttpsError('not-found', 'No structured recipe data was found on that page.');
 
     const content = markdown(recipe);
