@@ -70,7 +70,7 @@ temperatures, handwriting, and source attribution.
 ## Local development
 
 Use Node.js 22, which matches the Firebase Functions runtime declared by the
-repository. The Firestore emulator tests also require a supported Java runtime
+repository. The Firestore emulator tests also require Java 25 or newer
 available on `PATH`. Install the locked dependencies for both workspaces:
 
 ```bash
