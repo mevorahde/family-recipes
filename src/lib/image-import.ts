@@ -28,3 +28,20 @@ export async function prepareRecipeImage(file: File) {
     return { preview, imageBase64 };
   } finally { bitmap.close(); }
 }
+
+export async function selectedPhoto(image: { preview: string; imageBase64: string }, top: number, bottom: number) {
+  if (!top && !bottom) return image.imageBase64;
+  const source = new Image();
+  source.src = image.preview;
+  await source.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = source.naturalWidth;
+  const y = Math.ceil(source.naturalHeight * top / 100);
+  canvas.height = Math.max(0, source.naturalHeight - y - Math.ceil(source.naturalHeight * bottom / 100));
+  const context = canvas.getContext('2d');
+  if (!context || !canvas.height) throw new Error('Try selecting a larger area.');
+  context.drawImage(source, 0, -y);
+  const data = canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+  if (!data || data.length > 4_000_000) throw new Error('Choose a smaller area and try again.');
+  return data;
+}

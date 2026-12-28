@@ -451,3 +451,11 @@ h1 {
   .recipe-button-delete { margin-left: 0; }
   .recipe-edit-form .form-row { flex-direction: column; }
 }
+
+.photo-selection { position: relative; width: fit-content; max-width: 100%; margin: 16px auto; }
+.photo-selection .recipe-photo-preview { margin: 0; height: auto; width: auto; max-height: min(42dvh, 480px); }
+.photo-selection > div { position: absolute; inset-inline: 0; background: rgb(28 17 9 / 78%); }
+.photo-trim { min-width: 0; border: 0; padding: 0; margin: 0 0 16px; }
+.photo-trim legend { font-weight: bold; margin-bottom: 8px; }
+.photo-trim label { display: block; }
+.photo-trim input[type=range] { display: block; width: 100%; height: 40px; margin: 0; padding: 0; accent-color: #804012; }
