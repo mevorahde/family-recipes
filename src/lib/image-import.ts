@@ -2,7 +2,8 @@ export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 export function validateImageFile(file: Pick<File, 'type' | 'size'>) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose a JPG, PNG, or WebP photo. For an iPhone HEIC photo, export it as JPG first.');
-  if (!file.size || file.size > MAX_IMAGE_BYTES) throw new Error('Choose a photo smaller than 10 MB.');
+  if (!file.size) throw new Error('This file is empty (0 bytes). Download the photo again or choose another copy.');
+  if (file.size > MAX_IMAGE_BYTES) throw new Error('Choose a photo of 10 MB or less.');
 }
 
 export async function prepareRecipeImage(file: File) {

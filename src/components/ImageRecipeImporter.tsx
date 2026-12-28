@@ -26,7 +26,7 @@ export default function ImageRecipeImporter({ disabled, onUseText, onBusyChange,
     setTop(0); setBottom(0); working(true); setError(''); setStage('Opening photo…');
     setImage(null); setText(''); setHasResult(false); setCleanup(null); onDraftChange(true);
     try { setImage(await prepareRecipeImage(file)); setStage('Photo ready. It hasn’t been sent yet.'); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : 'Couldn’t open this photo.'); onDraftChange(false); }
+    catch (caught) { setStage(''); setError(caught instanceof Error ? caught.message : 'Couldn’t open this photo.'); onDraftChange(false); }
     finally { working(false); }
   }
   async function read() {
